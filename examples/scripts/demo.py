@@ -22,16 +22,14 @@ from pathlib import Path
 # Allow running from a source checkout without installing.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from codex_orchestrator.config import load_config  # noqa: E402
-from codex_orchestrator.events import EventBus  # noqa: E402
-from codex_orchestrator.goals import (  # noqa: E402
+from codex_orchestrator.config import load_config
+from codex_orchestrator.goals import (
     GoalSpec,
     SubgoalSpec,
     TaskSpec,
     create_goal_from_spec,
 )
-from codex_orchestrator.models import AgentRecord  # noqa: E402
-from codex_orchestrator.orchestrator import Orchestrator  # noqa: E402
+from codex_orchestrator.orchestrator import Orchestrator
 
 ALL_ROLES = ("worker", "researcher", "reviewer")
 
@@ -136,7 +134,7 @@ def main() -> int:
         for run in runs:
             print(f"  attempt {run.attempt}: {run.status}")
 
-        snapshot = orch.status()
+        orch.status()  # exercises the same snapshot the CLI prints
         agents = orch.store.list_agents()
         print(f"\nagents: {len(agents)} registered: " + ", ".join(f"{a.name}({a.status})" for a in agents))
         health = orch.health()

@@ -30,6 +30,16 @@ from ..timeutil import to_iso, utcnow
 
 logger = logging.getLogger("codex_orchestrator.codex")
 
+#: Our config vocabulary -> the SDK Sandbox enum member names.
+_SANDBOX_MEMBERS = {
+    "read-only": "read_only",
+    "workspace-write": "workspace_write",
+    "danger-full-access": "full_access",
+}
+
+#: TurnResult.status values that mean success; anything else fails with the SDK error.
+_SUCCESS_STATUSES = frozenset({"completed", "succeeded", "ok", "done"})
+
 
 class ThreadLike(Protocol):
     """What we use from an SDK thread object."""
@@ -120,7 +130,8 @@ class CodexClient:
     """Runs task prompts through Codex via the official Python SDK."""
 
     def __init__(self, config, logger_: logging.Logger | None = None) -> None:
-        self._config = config  # CodexConfig
+        self._config = config  # our OrchestratorConfig.codex section
+        self._binary = str(getattr(config, "binary", "codex") or "codex")
         self._log = logger_ or logger
 
     # ------------------------------------------------------------------ probes
@@ -163,8 +174,11 @@ class CodexClient:
 
         outcome: CodexRunResult | None = None
         try:
-            with openai_codex.Codex() as codex:  # official documented entry point
-                thread = self._start_thread(codex, request)
+            session_config = self._sdk_config(openai_codex)
+            factory = openai_codex.Codex
+            codex = factory(session_config) if session_config is not None else factory()
+            try:
+                thread = self._start_thread(codex, request, openai_codex)
                 outcome = self._run_turn(
                     codex,
                     thread,
@@ -172,6 +186,8 @@ class CodexClient:
                     should_cancel=should_cancel,
                     heartbeat=heartbeat,
                 )
+            finally:
+                self._close(codex)
         except CancelledError as exc:
             outcome = CodexRunResult(status="cancelled", error=str(exc))
         except TimeoutError as exc:
@@ -183,7 +199,25 @@ class CodexClient:
         assert outcome is not None
         return outcome
 
-    def _start_thread(self, codex: Any, request: CodexRunRequest) -> Any:
+    def _sdk_config(self, module: Any) -> Any:
+        """Build the SDK CodexConfig around our configured codex binary."""
+        config_cls = getattr(module, "CodexConfig", None)
+        if config_cls is None:
+            return None
+        return _call_supported(config_cls, codex_bin=self._binary, experimental_api=True)
+
+    @staticmethod
+    def sandbox_enum(module: Any, name: str):
+        """Map read-only/workspace-write/danger-full-access to the SDK enum."""
+        sandbox_cls = getattr(module, "Sandbox", None)
+        member = _SANDBOX_MEMBERS.get(name, "workspace_write")
+        member_value = getattr(sandbox_cls, member, None) if sandbox_cls is not None else None
+        if member_value is None:
+            logger.debug("Sandbox enum has no member for %r; omitting", name)
+            return None
+        return member_value
+
+    def _start_thread(self, codex: Any, request: CodexRunRequest, module: Any = None) -> Any:
         start = getattr(codex, "thread_start", None)
         if start is None:
             raise CodexNotAvailableError("openai-codex has no thread_start(); upgrade the SDK")
@@ -191,14 +225,16 @@ class CodexClient:
         if request.resume_thread_id:
             resume = getattr(codex, "thread_resume", None)
             if resume is not None:
-                return _call_supported(resume, thread_id=request.resume_thread_id, id=request.resume_thread_id)
+                return _call_supported(resume, thread_id=request.resume_thread_id)
             self._log.warning("SDK cannot resume threads; starting a fresh thread")
         if request.cwd is not None:
             kwargs["cwd"] = str(request.cwd)
         if request.model:
             kwargs["model"] = request.model
-        if request.sandbox:
-            kwargs["sandbox"] = request.sandbox
+        if request.sandbox and module is not None:
+            sandbox = self.sandbox_enum(module, request.sandbox)
+            if sandbox is not None:
+                kwargs["sandbox"] = sandbox
         if request.extra_args:
             kwargs["args"] = list(request.extra_args)
         return _call_supported(start, **kwargs)
@@ -274,13 +310,42 @@ class CodexClient:
                     self._log.debug("interrupt via %s failed: %s", name, exc)
 
     def _normalize(self, result: Any, thread: Any) -> CodexRunResult:
+        """Accept a TurnResult only when its own status says it succeeded."""
+        status = str(getattr(result, "status", "completed") or "completed").lower()
+        error = getattr(result, "error", None)
+        thread_id = self._thread_id(thread, result)
+        usage = self._normalize_usage(getattr(result, "usage", None))
+        if status not in _SUCCESS_STATUSES:
+            return CodexRunResult(
+                status="failed",
+                thread_id=thread_id,
+                error=str(error) or f"codex turn status was {status!r}",
+                usage=usage,
+            )
         return CodexRunResult(
             status="succeeded",
             final_response=str(getattr(result, "final_response", "") or ""),
-            thread_id=self._thread_id(thread, result),
-            usage=self._normalize_usage(getattr(result, "usage", None)),
+            thread_id=thread_id,
+            usage=usage,
             items=list(getattr(result, "items", []) or []),
         )
+
+    @staticmethod
+    def _close(codex: Any) -> None:
+        """Best-effort session teardown (context manager or close())."""
+        closer = getattr(codex, "__exit__", None)
+        if closer is not None:
+            try:
+                closer(None, None, None)
+                return
+            except Exception as exc:
+                logger.debug("Codex __exit__ failed: %s", exc)
+        close = getattr(codex, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception as exc:
+                logger.debug("Codex close() failed: %s", exc)
 
     @staticmethod
     def _thread_id(thread: Any, result: Any) -> str | None:

@@ -17,12 +17,11 @@ from __future__ import annotations
 
 import subprocess
 import time
-from typing import Any
 
 from codex_orchestrator.executors import (
+    CANCELLED,
     SUCCEEDED,
     TIMEOUT,
-    CANCELLED,
     ExecutionContext,
     TaskExecutor,
     TaskOutcome,
