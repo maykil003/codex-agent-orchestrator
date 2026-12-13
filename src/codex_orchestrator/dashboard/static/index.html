@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Codex Agent Orchestrator</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Codex Agent Orchestrator</h1>
+      <span id="health" class="pill">checking…</span>
+      <span id="clock" class="muted"></span>
+    </header>
+
+    <section class="cards" id="cards"></section>
+
+    <section class="grid">
+      <div class="panel">
+        <h2>Goals</h2>
+        <table id="goals">
+          <thead>
+            <tr><th>Title</th><th>Status</th><th>Pending</th><th>Running</th><th>Done</th><th>Failed</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h2>Live runs</h2>
+        <table id="runs">
+          <thead><tr><th>Task</th><th>Attempt</th><th>Worker</th><th>Started</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <h2>Queue (ready)</h2>
+        <table id="ready">
+          <thead><tr><th>Task</th><th>Priority</th><th>Role</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Events</h2>
+      <ul id="events" class="events"></ul>
+    </section>
+
+    <section class="panel">
+      <h2>Control</h2>
+      <form id="control">
+        <select id="command">
+          <option value="pause">pause</option>
+          <option value="resume">resume</option>
+          <option value="cancel">cancel</option>
+          <option value="retry">retry</option>
+        </select>
+        <select id="kind">
+          <option value="task">task</option>
+          <option value="goal">goal</option>
+          <option value="subgoal">subgoal</option>
+        </select>
+        <input id="target" placeholder="task_… or goal_…" size="34" />
+        <button type="submit">Run</button>
+      </form>
+      <p id="control-result" class="muted"></p>
+    </section>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
