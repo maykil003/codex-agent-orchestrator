@@ -1,0 +1,50 @@
+name: Feature request
+description: Propose a capability. Start from the use case, not the design.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before proposing, read the footprint ladder in CONTRIBUTING.md: extend
+        existing code > CLI command + skill > service-gated tool > plugin > new
+        core surface. Plugin-sized asks are the fastest to ship.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do that the orchestrator cannot do today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should exist? Commands, config keys, behaviours.
+    validations:
+      required: true
+  - type: dropdown
+    id: footprint
+    attributes:
+      label: Suggested footprint
+      description: See the ladder in CONTRIBUTING.md.
+      options:
+        - Extend existing code
+        - CLI command
+        - Plugin / example
+        - New config key
+        - New core capability
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I checked existing issues and docs for this.
+          required: true
+        - label: This needs no new paid third-party API.
+          required: true

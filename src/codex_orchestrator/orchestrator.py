@@ -111,7 +111,13 @@ class Orchestrator:
     def load_plugins(self) -> list[str]:
         return self.plugins.load_all()
 
-    def start(self, *, workers: int | None = None, dashboard: bool | None = None) -> Orchestrator:
+    def start(
+        self,
+        *,
+        workers: int | None = None,
+        dashboard: bool | None = None,
+        roles: tuple[str, ...] = ("worker",),
+    ) -> Orchestrator:
         """Reconcile durable state, then start heartbeat, scheduler, workers."""
         if self._started:
             return self
@@ -120,7 +126,7 @@ class Orchestrator:
         self.heartbeat.start()
         if self.config.scheduler.enabled:
             self.scheduler.start(self.config.scheduler.check_interval_seconds)
-        self.pool.start(workers)
+        self.pool.start(workers, roles=roles)
         if dashboard is None:
             dashboard = self.config.dashboard.enabled
         if dashboard:
@@ -151,11 +157,17 @@ class Orchestrator:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
-    def run_forever(self, *, workers: int | None = None, dashboard: bool | None = None) -> None:
+    def run_forever(
+        self,
+        *,
+        workers: int | None = None,
+        dashboard: bool | None = None,
+        roles: tuple[str, ...] = ("worker",),
+    ) -> None:
         """Start and block until interrupted; a second Ctrl-C stops gracefully."""
         import time
 
-        self.start(workers=workers, dashboard=dashboard)
+        self.start(workers=workers, dashboard=dashboard, roles=roles)
         try:
             while self._started:
                 time.sleep(0.5)

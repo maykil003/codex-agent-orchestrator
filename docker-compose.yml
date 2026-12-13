@@ -1,0 +1,39 @@
+# A worker + dashboard pair sharing one SQLite state volume.
+#
+#   docker compose up --build
+#   open http://127.0.0.1:8787
+#
+# The worker processes the queue with 4 slots; the dashboard is read-mostly.
+# Both point at CODEX_ORCHESTRATOR_HOME=/state, backed by the named volume.
+services:
+  worker:
+    build: .
+    command: ["run", "--workers", "4", "--no-dashboard"]
+    environment:
+      CODEX_ORCHESTRATOR_HOME: /state
+      # Codex auth is NOT baked into the image. Authenticate once on the host:
+      #   codex login
+      # then mount the host's ~/.codex into the container (read-write) or use
+      # docker compose run --rm worker codex login --device-auth interactively.
+    volumes:
+      - orchestrator-state:/state
+      # Mount your Codex auth (ChatGPT login) read-write so the SDK can reuse it:
+      # - ${HOME}/.codex:/home/orchestrator/.codex
+      # And the workspace(s) tasks are allowed to touch:
+      # - ./:/workspace
+    working_dir: /workspace
+    restart: unless-stopped
+
+  dashboard:
+    build: .
+    command: ["dashboard", "--host", "0.0.0.0", "--port", "8787"]
+    environment:
+      CODEX_ORCHESTRATOR_HOME: /state
+    ports:
+      - "8787:8787"
+    volumes:
+      - orchestrator-state:/state
+    restart: unless-stopped
+
+volumes:
+  orchestrator-state:

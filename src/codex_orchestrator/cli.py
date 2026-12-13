@@ -102,14 +102,17 @@ def build_parser() -> argparse.ArgumentParser:
     task_show.add_argument("id")
 
     # --- run / worker
+
     run = subparsers.add_parser("run", help="reconcile state and process the queue until interrupted")
     run.add_argument("--workers", type=int, help="override orchestrator.workers")
+    run.add_argument("--roles", nargs="*", default=["worker"], help="task roles these workers serve")
     run.add_argument("--no-dashboard", action="store_true")
     run.add_argument("--once", action="store_true", help="drain the ready queue once, then exit")
     run.add_argument("--timeout", type=float, default=3600.0, help="with --once: stop after N seconds")
+
     worker = subparsers.add_parser("worker", help="run a single worker slot (multi-process deployments)")
     worker.add_argument("--name", help="agent name (default: <host>-wN)")
-    worker.add_argument("--roles", nargs="*", default=["worker"])
+    worker.add_argument("--roles", nargs="*", default=["worker"], help="task roles this slot serves")
 
     # --- control
     for name, help_text in (
@@ -447,7 +450,10 @@ def _cmd_run(args) -> int:
                 claimed = None
                 if decision.allowed:
                     claimed = orchestrator.store.claim_next_task(
-                        worker="once", agent_id=None, max_active_runs=orchestrator.config.quota.max_concurrent_tasks
+                        worker="once",
+                        agent_id=None,
+                        roles=list(args.roles),
+                        max_active_runs=orchestrator.config.quota.max_concurrent_tasks,
                     )
                 if claimed is None:
                     stats = orchestrator.store.stats()
@@ -462,7 +468,7 @@ def _cmd_run(args) -> int:
                 f"{stats['tasks_pending']} pending"
             )
             return 0
-        orchestrator.run_forever(workers=workers, dashboard=dashboard)
+        orchestrator.run_forever(workers=workers, dashboard=dashboard, roles=tuple(args.roles))
     return 0
 
 

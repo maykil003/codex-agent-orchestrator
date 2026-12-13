@@ -1,0 +1,62 @@
+name: Bug report
+description: Something is broken — repro first, guesses second.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing. Before filing, please check the issue tracker for
+        duplicates and run `codex-orchestrator doctor` — most reports turn out
+        to be a missing `codex` binary or Codex auth.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: |
+        Exact commands or a minimal goal file. Redact secrets.
+      placeholder: |
+        codex-orchestrator init
+        codex-orchestrator goal add goal.toml
+        codex-orchestrator run --once
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: doctor output
+      description: Paste `codex-orchestrator doctor` (redact paths you care about).
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `codex-orchestrator --version` and `codex --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux, Docker]
+    validations:
+      required: true
+  - type: dropdown
+    id: executor
+    attributes:
+      label: Executor
+      options: [codex, mock, plugin/other]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant excerpt from the orchestrator log (redact secrets).
+      render: shell

@@ -1,0 +1,40 @@
+title = "Implement the usage report endpoint"
+description = """
+A realistic Codex-backed goal. Every task prompt is self-contained so the
+agent can work without the conversation that produced it.
+"""
+priority = 5
+metadata = { owner = "platform-team", ticket = "PLAT-412" }
+
+[[subgoals]]
+title = "Research"
+description = "Understand the current reporting module."
+
+  [[subgoals.tasks]]
+  title = "Map the reporting module"
+  prompt = "Read src/reporting/ and list every public function with its signature and single responsibility."
+  agent_role = "researcher"
+
+[[subgoals]]
+title = "Implement"
+description = "Add the endpoint with tests."
+depends_on = ["Research"]
+
+  [[subgoals.tasks]]
+  title = "Add GET /reports/usage"
+  prompt = "Add a GET /reports/usage endpoint returning per-day totals as JSON, following the conventions of the neighbouring endpoints."
+
+  [[subgoals.tasks]]
+  title = "Test the endpoint"
+  prompt = "Add unit and integration tests for GET /reports/usage and run the suite."
+  depends_on = ["Add GET /reports/usage"]
+
+[[subgoals]]
+title = "Verify"
+description = "Prove it is shippable."
+depends_on = ["Implement"]
+
+  [[subgoals.tasks]]
+  title = "Review the diff"
+  prompt = "Review the full diff for correctness, error handling, and security. Report findings; fix nothing."
+  agent_role = "reviewer"

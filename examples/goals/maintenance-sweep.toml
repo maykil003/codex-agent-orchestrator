@@ -1,0 +1,19 @@
+title = "Weekly maintenance sweep"
+description = "A scheduled, Codex-backed housekeeping goal: audit, fix, report."
+priority = 1
+
+[[tasks]]
+title = "Audit dependencies"
+prompt = "List every declared dependency with a newer stable release available, and flag any breaking changes in the release notes."
+agent_role = "researcher"
+
+[[tasks]]
+title = "Refresh stale docs"
+prompt = "Find documentation that contradicts the current CLI help output and correct it."
+depends_on = ["Audit dependencies"]
+
+[[tasks]]
+title = "Summarize the sweep"
+prompt = "Write a short summary of what the sweep found and changed, with links to the edited files."
+agent_role = "reviewer"
+depends_on = ["Refresh stale docs"]
