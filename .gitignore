@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+wheels/
+htmlcov/
+.coverage
+.coverage.*
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Orchestrator state (never commit: contains a local SQLite database and logs)
+.codex-orchestrator/
+orchestrator-home/
+*.db
+*.db-wal
+*.db-shm
+orchestrator.log
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+orchestrator.toml.local
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
