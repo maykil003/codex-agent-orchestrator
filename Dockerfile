@@ -3,7 +3,7 @@
 #
 # Build:  docker build -t codex-agent-orchestrator .
 # Run:    docker run --rm -p 8787:8787 -v orchestrator-state:/state codex-agent-orchestrator dashboard
-FROM python:3.12-slim AS builder
+FROM python:3.13-slim AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -17,7 +17,7 @@ COPY src ./src
 RUN uv pip install --system --no-deps . && \
     uv pip install --system "openai-codex>=0.150"
 
-FROM python:3.12-slim AS runtime
+FROM python:3.13-slim AS runtime
 
 # Codex needs git and ca-certificates; curl is for HEALTHCHECK.
 RUN apt-get update && \
