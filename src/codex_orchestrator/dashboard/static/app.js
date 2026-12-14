@@ -32,7 +32,7 @@ function renderGoals(goals) {
   body.innerHTML = goals
     .map(
       (goal) => `<tr>
-        <td title="${esc(goal.id)}">${esc(goal.title)}${goal.paused ? " ⏸" : ""}</td>
+        <td class="title-cell" title="${esc(goal.id)}">${esc(goal.title)}${goal.paused ? " ⏸" : ""}</td>
         <td>${esc(goal.status)}</td>
         <td>${esc((goal.counts || {}).pending ?? 0)}</td>
         <td>${esc((goal.counts || {}).running ?? 0)}</td>
